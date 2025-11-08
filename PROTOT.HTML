@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DEVNEXT CORE — Core Team Dashboard</title>
+  <style>
+    :root{
+      --bg:#000; --card:#0b1220; --accent:#00b4d8; --muted:#94a3b8; --success:#22c55e;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: var(--bg);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      cursor:auto;
+      position:relative;
+      overflow-x:hidden;
+    }
+
+    /* Neon moving lights (background) - BRIGHTER / CLEAR */
+    .neon-lights{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      overflow:hidden;
+      mix-blend-mode:screen;
+      --streak-blur: 12px;
+    }
+    .neon-lights .streak{
+      position:absolute;
+      left:-40%;
+      width:70%;
+      height:2px;
+      border-radius:999px;
+      /* stronger glow and saturation */
+      filter:blur(var(--streak-blur)) saturate(200%) contrast(110%);
+      opacity:0.95;
+      transform:translate3d(-100vw,0,0) rotate(0.01deg);
+      will-change:transform, opacity, filter;
+      /* add strong glowing shadow */
+      box-shadow: 0 0 32px rgba(0,180,216,0.25), 0 0 64px rgba(124,58,237,0.06);
+    }
+
+    /* extra subtle pulsing so light feels alive (respects reduced motion) */
+    @keyframes neonPulse {
+      0% { filter: blur(10px) saturate(200%) contrast(110%); opacity:.9; }
+      50% { filter: blur(14px) saturate(230%) contrast(120%); opacity:1; }
+      100% { filter: blur(10px) saturate(200%) contrast(110%); opacity:.9; }
+    }
+    .streak.pulse { animation: neonPulse 2.8s ease-in-out infinite; }
+
+    /* color variants (made brighter) */
+    .streak.c1{ background: linear-gradient(90deg, transparent, rgba(0,180,216,0.98), transparent); height:2.6px; }
+    .streak.c2{ background: linear-gradient(90deg, transparent, rgba(124,58,237,0.98), transparent); height:3.4px; }
+    .streak.c3{ background: linear-gradient(90deg, transparent, rgba(16,185,129,0.98), transparent); height:2px; }
+    .streak.c4{ background: linear-gradient(90deg, transparent, rgba(255,82,82,0.98), transparent); height:3px; }
+
+    /* hyperspeed animations - kept but ensure smooth */
+    @keyframes streakMoveFast {
+      0% { transform: translate3d(-140vw, -2vh, 0) rotate(-6deg); opacity:0; }
+      7% { opacity:1; }
+      90% { opacity:1; }
+      100% { transform: translate3d(160vw, 2vh, 0) rotate(6deg); opacity:0; }
+    }
+
+    /* assign different timings/positions so lights feel dynamic */
+    .streak.s1{ top:6%; transform-origin:center; animation: streakMoveFast .95s linear infinite; animation-delay:0s; }
+    .streak.s2{ top:18%; transform-origin:center; animation: streakMoveFast .72s linear infinite; animation-delay:.10s; }
+    .streak.s3{ top:32%; transform-origin:center; animation: streakMoveFast .82s linear infinite; animation-delay:.28s; }
+    .streak.s4{ top:46%; transform-origin:center; animation: streakMoveFast .68s linear infinite; animation-delay:.06s; }
+    .streak.s5{ top:60%; transform-origin:center; animation: streakMoveFast 1.05s linear infinite; animation-delay:.16s; }
+    .streak.s6{ top:76%; transform-origin:center; animation: streakMoveFast .78s linear infinite; animation-delay:.22s; }
+
+    /* subtle faint ambient glow overlay - made slightly stronger */
+    .neon-overlay{
+      position:fixed; inset:0; z-index:0; pointer-events:none;
+      background:
+        radial-gradient(700px 260px at 8% 12%, rgba(124,58,237,0.10), transparent 8%),
+        radial-gradient(700px 260px at 92% 86%, rgba(0,180,216,0.09), transparent 8%);
+      mix-blend-mode:screen;
+      opacity:0.95;
+    }
+
+    /* keep content above neon layer */
+    header, main, footer, .card, .sidebar { position:relative; z-index:20; }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .streak{ animation: none; opacity:.7; transform:none; filter:blur(6px) saturate(140%); }
+      .streak.pulse{ animation: none; }
+    }
+
+    /* rest of original styles (cards, nav, etc) */
+    /* Core layout */
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+      padding:1rem 1.25rem;
+      background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-bottom:1px solid rgba(255,255,255,0.03);
+      position:sticky; top:0; z-index:20;
+    }
+    .brand{display:flex; gap:.75rem; align-items:center}
+    .logo{
+      width:44px; height:44px; display:grid; place-items:center; font-weight:700;
+      background:linear-gradient(135deg,var(--accent),#7c3aed); border-radius:8px;
+      box-shadow:0 8px 36px rgba(0,180,216,0.06), inset 0 -6px 18px rgba(0,0,0,0.45);
+    }
+    nav{display:flex; gap:.5rem; align-items:center}
+    nav a{color:var(--muted); text-decoration:none; padding:.5rem .6rem; border-radius:6px}
+    nav a.active{background:var(--glass); color:#fff}
+
+    main{display:grid; grid-template-columns:320px 1fr; gap:1rem; padding:1rem; max-width:1200px; margin:1rem auto;}
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); padding:1rem; border-radius:10px; box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+    .card{background:linear-gradient(180deg,#071025 0%, #071a2b 100%); padding:1rem; border-radius:10px; margin-bottom:1rem; box-shadow:0 12px 40px rgba(2,6,23,0.8)}
+    .member-row{display:flex; align-items:center; gap:.75rem; padding:.45rem 0; border-bottom:1px dashed rgba(255,255,255,0.02)}
+    .member-row:last-child{border-bottom:0}
+    .avatar{width:44px; height:44px; border-radius:8px; display:grid; place-items:center; background:linear-gradient(135deg,#1e293b,#0ea5e9)}
+    .progress{height:8px; background:rgba(255,255,255,0.03); border-radius:999px; overflow:hidden}
+    .progress > span{display:block; height:100%; background:linear-gradient(90deg,var(--accent),#7c3aed)}
+    table{width:100%; border-collapse:collapse}
+    th,td{padding:.5rem .25rem; text-align:left; color:var(--muted); font-size:.95rem}
+    th{color:#dbeafe; font-weight:600}
+
+    .btn{background:var(--accent); color:#04203a; padding:.45rem .6rem; border-radius:8px; border:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center}
+    .btn.ghost{background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.03)}
+    .small{font-size:.85rem; padding:.3rem .45rem}
+
+    .flex{display:flex; gap:.5rem; align-items:center}
+    .controls{display:flex; gap:.5rem; align-items:center; flex-wrap:wrap}
+    .muted{color:var(--muted); font-size:.9rem}
+    input[type="text"], input[type="number"], select, textarea{
+      background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03); color:#e6eef6; padding:.5rem; border-radius:6px; width:100%;
+    }
+    footer{max-width:1200px;margin:0 auto;padding:1rem;color:var(--muted);text-align:center}
+
+    /* Simple modal for login */
+    .modal {
+      position:fixed; inset:0; display:grid; place-items:center; z-index:60; pointer-events:auto;
+    }
+    .modal .backdrop{
+      position:absolute; inset:0; background:rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+    }
+    .modal .panel{
+      position:relative; z-index:2; width:360px; max-width:92%; background:linear-gradient(180deg,#071025, #091726); border-radius:12px; padding:1rem; box-shadow:0 20px 60px rgba(0,0,0,0.7);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    .modal .panel h3{ margin:0 0 .5rem 0; color:#e6eef6}
+    .modal .row{ margin-bottom:.6rem }
+    .modal .actions{ display:flex; gap:.5rem; justify-content:flex-end }
+
+    .hidden{ display:none !important }
+
+    @media (max-width:480px){ .modal .panel{ width:92% } }
+  </style>
+</head>
+<body>
+  <!-- neon background layer -->
+  <div class="neon-lights" aria-hidden="true">
+    <!-- added 'pulse' for some streaks to make them brighter/alive -->
+    <span class="streak c1 s1 pulse"></span>
+    <span class="streak c2 s2 pulse"></span>
+    <span class="streak c3 s3"></span>
+    <span class="streak c4 s4 pulse"></span>
+    <span class="streak c1 s5"></span>
+    <span class="streak c2 s6"></span>
+    <div class="neon-overlay"></div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="logo">DN</div>
+      <div>
+        <div id="greeting" style="font-weight:700">DEVNEXT CORE</div>
+        <div class="muted" style="font-size:.85rem">Core team hub — track progress, attendance, speakers & points</div>
+      </div>
+    </div>
+
+    <nav>
+      <a href="#" class="active" data-section="dashboard">Dashboard</a>
+      <a href="#" data-section="members">Members</a>
+      <a href="#" data-section="attendance">Attendance</a>
+      <a href="#" data-section="speakers">Speakers</a>
+      <a href="#" data-section="points">Points</a>
+    </nav>
+
+    <div class="controls" id="controlsArea">
+      <label class="muted" style="margin-right:.25rem">Role:</label>
+      <select id="role">
+        <option>Member</option>
+        <option>President</option>
+        <option>Vice President</option>
+      </select>
+      <!-- login controls inserted dynamically via JS -->
+      <button class="btn small" id="resetStorage">Reset</button>
+    </div>
+  </header>
+
+  <!-- LOGIN MODAL (hidden by default) -->
+  <div id="loginModal" class="modal hidden" aria-hidden="true">
+    <div class="backdrop" onclick="closeLogin()"></div>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+      <h3 id="loginTitle">Sign in</h3>
+      <div class="row">
+        <label class="muted" for="loginName">Your name</label>
+        <input id="loginName" type="text" placeholder="e.g. Aisha Khan" />
+      </div>
+      <div class="row">
+        <label class="muted" for="loginEmail">Email (optional)</label>
+        <input id="loginEmail" type="email" placeholder="name@example.com" />
+      </div>
+      <div class="actions">
+        <button class="btn ghost" onclick="closeLogin()">Cancel</button>
+        <button class="btn" onclick="doLogin()">Sign in</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- ...existing page content (unchanged) ... -->
+    <!-- keep existing main / aside / sections as before -->
+    <aside class="sidebar card">
+      <div style="font-weight:700; margin-bottom:.5rem">Overview</div>
+      <div class="muted">Members: <span id="countMembers">0</span></div>
+      <div class="muted">Upcoming Speakers: <span id="countSpeakers">0</span></div>
+      <div class="muted">Average Progress: <span id="avgProgress">0%</span></div>
+
+      <div style="margin-top:1rem">
+        <div style="font-weight:700; margin-bottom:.5rem">Quick Add</div>
+        <input id="quickName" placeholder="Member name" />
+        <div style="display:flex; gap:.5rem; margin-top:.5rem">
+          <button class="btn" id="addQuick">Add Member</button>
+          <button class="btn ghost" id="addSample">Sample Data</button>
+        </div>
+      </div>
+    </aside>
+
+    <section style="min-height:400px">
+      <div id="dashboard" class="card section">
+        <h2 style="margin:0 0 .5rem 0">Dashboard</h2>
+        <div class="muted">At-a-glance view of core team activity</div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem">
+          <div class="card" style="padding:1rem">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+              <div style="font-weight:700">Member Progress</div>
+              <div class="muted" id="avgProgressSmall">0%</div>
+            </div>
+            <div id="progressList" style="margin-top:.75rem"></div>
+          </div>
+
+          <div class="card" style="padding:1rem">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+              <div style="font-weight:700">Upcoming Speakers</div>
+              <button class="btn small" onclick="showSection('speakers')">Manage</button>
+            </div>
+            <ul id="speakerList" style="margin-top:.75rem"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- other sections unchanged -->
+      <div id="members" class="card section" style="display:none">
+        <h2 style="margin:0 0 .5rem 0">Members</h2>
+        <div class="muted">Core team members and tasks progress</div>
+        <div style="margin-top:1rem">
+          <div id="membersContainer"></div>
+        </div>
+      </div>
+
+      <div id="attendance" class="card section" style="display:none">
+        <h2 style="margin:0 0 .5rem 0">Attendance</h2>
+        <div class="muted">Toggle attendance for meeting sessions</div>
+        <div style="margin-top:1rem">
+          <table>
+            <thead><tr><th>Member</th><th>Present</th><th>Total Points</th></tr></thead>
+            <tbody id="attendanceTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="speakers" class="card section" style="display:none">
+        <h2 style="margin:0 0 .5rem 0">Speakers / Workshops</h2>
+        <div class="muted">Manage upcoming speakers</div>
+        <div style="margin-top:1rem">
+          <input id="speakerName" placeholder="Speaker / Topic" />
+          <div style="display:flex; gap:.5rem; margin-top:.5rem">
+            <button class="btn" id="addSpeakerBtn">Add Speaker</button>
+            <button class="btn ghost" id="clearSpeakers">Clear</button>
+          </div>
+          <ul id="speakersList" style="margin-top:1rem"></ul>
+        </div>
+      </div>
+
+      <div id="points" class="card section" style="display:none">
+        <h2 style="margin:0 0 .5rem 0">Points System</h2>
+        <div class="muted">Only President and Vice President may allocate points</div>
+        <div style="margin-top:1rem">
+          <table>
+            <thead><tr><th>Member</th><th>Current Points</th><th>Assign Points</th></tr></thead>
+            <tbody id="pointsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer>
+    DEVNEXT CORE — Simple static dashboard prototype. Data saved to browser storage.
+  </footer>
+
+  <script>
+    // ...existing application logic preserved...
+    const STORAGE_KEY = 'devnext_core_v1';
+    const USER_KEY = 'devnext_user_v1';
+
+    const defaultState = {
+      members: [
+        {id:1, name:'Aisha Khan', progress:72, points:12, attendance:3},
+        {id:2, name:'Ravi Patel', progress:46, points:8, attendance:2},
+        {id:3, name:'Lina Gomez', progress:89, points:20, attendance:4}
+      ],
+      speakers: ['Intro to Kubernetes - Sam', 'React Workshop - Maya'],
+    };
+
+    function loadState(){
+      try{ const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultState)); }
+      catch(e){ return JSON.parse(JSON.stringify(defaultState)); }
+    }
+    function saveState(state){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+    let state = loadState();
+    function uid(){ return Date.now() + Math.floor(Math.random()*1000) }
+
+    // ------------ Login helpers (open to everyone) ------------
+    function getCurrentUser(){ try { return JSON.parse(localStorage.getItem(USER_KEY)); } catch(e) { return null; } }
+    function setCurrentUser(user){ localStorage.setItem(USER_KEY, JSON.stringify(user)); renderLoginUI(); }
+    function clearCurrentUser(){ localStorage.removeItem(USER_KEY); renderLoginUI(); }
+
+    function renderLoginUI(){
+      const user = getCurrentUser();
+      const controls = document.getElementById('controlsArea');
+      const greeting = document.getElementById('greeting');
+      // remove existing dynamic login buttons if any
+      const existingLoginBtn = document.getElementById('loginBtn');
+      const existingLogoutBtn = document.getElementById('logoutBtn');
+      if(existingLoginBtn) existingLoginBtn.remove();
+      if(existingLogoutBtn) existingLogoutBtn.remove();
+
+      if(user && user.name){
+        greeting.textContent = 'DEVNEXT CORE — ' + (user.name.length > 20 ? user.name.slice(0,20) + '…' : user.name);
+        // add Logout button
+        const btn = document.createElement('button');
+        btn.className = 'btn small';
+        btn.id = 'logoutBtn';
+        btn.textContent = 'Logout';
+        btn.onclick = ()=> { if(confirm('Sign out?')) { clearCurrentUser(); } };
+        controls.appendChild(btn);
+      } else {
+        greeting.textContent = 'DEVNEXT CORE';
+        // add Login button
+        const btn = document.createElement('button');
+        btn.className = 'btn small';
+        btn.id = 'loginBtn';
+        btn.textContent = 'Sign in';
+        btn.onclick = openLogin;
+        controls.appendChild(btn);
+      }
+    }
+
+    function openLogin(){
+      document.getElementById('loginModal').classList.remove('hidden');
+      document.getElementById('loginModal').setAttribute('aria-hidden','false');
+      document.getElementById('loginName').focus();
+    }
+    function closeLogin(){
+      document.getElementById('loginModal').classList.add('hidden');
+      document.getElementById('loginModal').setAttribute('aria-hidden','true');
+    }
+    function doLogin(){
+      const name = document.getElementById('loginName').value.trim();
+      const email = document.getElementById('loginEmail').value.trim();
+      if(!name){ alert('Enter your name to sign in'); document.getElementById('loginName').focus(); return; }
+      setCurrentUser({ name, email: email || '' });
+      closeLogin();
+    }
+
+    // ---------------- existing renderers & actions ----------------
+    function renderAll(){ renderOverview(); renderMembers(); renderAttendance(); renderSpeakers(); renderPoints(); renderDashboardParts(); renderLoginUI(); }
+    function renderOverview(){
+      document.getElementById('countMembers').textContent = state.members.length;
+      document.getElementById('countSpeakers').textContent = state.speakers.length;
+      const avg = Math.round(state.members.reduce((s,m)=>s+m.progress,0) / Math.max(1, state.members.length));
+      document.getElementById('avgProgress').textContent = avg + '%';
+      const small = document.getElementById('avgProgressSmall'); if(small) small.textContent = avg + '%';
+    }
+
+    function renderMembers(){
+      const container = document.getElementById('membersContainer'); if(!container) return;
+      container.innerHTML = '';
+      state.members.forEach(m=>{
+        const row = document.createElement('div');
+        row.className = 'member-row';
+        row.innerHTML = `
+          <div class="avatar">${m.name.split(' ').map(s=>s[0]).slice(0,2).join('')}</div>
+          <div style="flex:1">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+              <div style="font-weight:700">${m.name}</div>
+              <div class="muted small">Points: ${m.points}</div>
+            </div>
+            <div class="progress" style="margin-top:.5rem"><span style="width:${m.progress}%"></span></div>
+            <div class="muted small" style="margin-top:.35rem">Progress: ${m.progress}% — Attendance: ${m.attendance}</div>
+          </div>`;
+        container.appendChild(row);
+      });
+    }
+
+    function renderAttendance(){
+      const tbody = document.getElementById('attendanceTable'); if(!tbody) return; tbody.innerHTML = '';
+      state.members.forEach(m=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${m.name}</td><td><button class="btn small" onclick="toggleAttendance(${m.id})">Toggle</button></td><td>${m.points}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderSpeakers(){
+      const ul = document.getElementById('speakersList'); ul.innerHTML = '';
+      state.speakers.forEach((s,i)=>{
+        const li = document.createElement('li'); li.style.display='flex'; li.style.justifyContent='space-between'; li.style.alignItems='center';
+        li.innerHTML = `<span>${s}</span><div><button class="btn small" onclick="removeSpeaker(${i})">Remove</button></div>`;
+        ul.appendChild(li);
+      });
+    }
+
+    function renderPoints(){
+      const tbody = document.getElementById('pointsTable'); if(!tbody) return; tbody.innerHTML = '';
+      state.members.forEach(m=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${m.name}</td><td>${m.points}</td><td><input type="number" id="pts_${m.id}" placeholder="e.g. 5" style="width:80px"/><button class="btn small" onclick="assignPoints(${m.id})">Assign</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDashboardParts(){
+      const container = document.getElementById('progressList'); if(!container) return;
+      container.innerHTML = '';
+      state.members.slice(0,6).forEach(m=>{
+        const el = document.createElement('div'); el.style.marginBottom='.6rem';
+        el.innerHTML = `<div style="display:flex;justify-content:space-between"><div>${m.name}</div><div class="muted">${m.progress}%</div></div><div class="progress" style="margin-top:.3rem"><span style="width:${m.progress}%"></span></div>`;
+        container.appendChild(el);
+      });
+    }
+
+    function showSection(id){
+      document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+      const el = document.getElementById(id); if(el) el.style.display='block';
+      document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));
+      document.querySelectorAll('nav a').forEach(a=>{ if(a.dataset.section===id) a.classList.add('active')});
+    }
+
+    window.toggleAttendance = function(id){ const m = state.members.find(x=>x.id===id); if(!m) return; m.attendance = (m.attendance || 0) + 1; m.points = (m.points || 0) + 1; saveState(state); }
+    window.addSpeaker = function(name){ if(!name) return; state.speakers.push(name); saveState(state); }
+    window.removeSpeaker = function(i){ state.speakers.splice(i,1); saveState(state); }
+    window.assignPoints = function(memberId){
+      const role = document.getElementById('role').value;
+      if(!(role==='President' || role==='Vice President')){ alert('Only President or Vice President may assign points.'); return; }
+      const input = document.getElementById('pts_' + memberId); const val = Number(input.value);
+      if(!val || isNaN(val)) { alert('Enter a valid number'); return; }
+      const m = state.members.find(x=>x.id===memberId); if(!m) return; m.points = (m.points || 0) + val; saveState(state); input.value = '';
+    }
+
+    document.getElementById('addQuick').addEventListener('click', ()=>{ const name = document.getElementById('quickName').value.trim(); if(!name) return alert('Enter name'); state.members.push({id:uid(), name, progress:0, points:0, attendance:0}); document.getElementById('quickName').value=''; saveState(state); });
+    document.getElementById('addSample').addEventListener('click', ()=>{ state = JSON.parse(JSON.stringify(defaultState)); saveState(state); });
+    document.getElementById('addSpeakerBtn').addEventListener('click', ()=>{ const val = document.getElementById('speakerName').value.trim(); if(!val) return; addSpeaker(val); document.getElementById('speakerName').value=''; });
+    function addSpeaker(name){ state.speakers.push(name); saveState(state); }
+    document.getElementById('clearSpeakers').addEventListener('click', ()=>{ if(!confirm('Clear all upcoming speakers?')) return; state.speakers = []; saveState(state); });
+    document.getElementById('resetStorage').addEventListener('click', ()=>{ if(!confirm('Reset all data to defaults?')) return; state = JSON.parse(JSON.stringify(defaultState)); saveState(state); });
+    document.querySelectorAll('nav a').forEach(a=>{ a.addEventListener('click', (e)=>{ e.preventDefault(); showSection(a.dataset.section); }); });
+
+    // initial render
+    renderAll();
+    showSection('dashboard');
+  </script>
+</body>
+</html>
